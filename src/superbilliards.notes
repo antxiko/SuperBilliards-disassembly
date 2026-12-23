@@ -1,0 +1,1659 @@
+D 0x8000 0x8010 cabecera  "AB", sin INIT (0000), la rutina de los CALL (0x8010), sin DEVICE y el programa en BASIC (0x954A)
+F 0x8000 2,w4,6
+B 0x8010 ===== LAS ORDENES NUEVAS DEL BASIC =====
+L 0x8010 llamada  STATEMENT: el BASIC viene aqui con cada CALL (o _). Busca el nombre, recoge los parametros y salta a su rutina
+C 0x8010 por donde va el programa
+C 0x8011 catorce nombres, a dos bytes cada uno en la tabla
+C 0x8013 los nombres
+L 0x8016 busca_nombre
+C 0x8016 PROCNM: el nombre que ha encontrado el BASIC
+L 0x8019 busca_letra
+C 0x801A es la misma letra?
+C 0x801D y el 0 del final?
+C 0x801E es esta
+L 0x8024 busca_siguiente
+C 0x8024 hasta el 0 de este nombre
+C 0x8029 dos menos
+C 0x802B quedan nombres
+C 0x802D no es de las nuestras
+C 0x802E acarreo: el BASIC sigue buscando, y dara el error
+L 0x8030 encontrada
+C 0x8030 el final de la tabla de direcciones
+C 0x8034 menos lo que faltaba: la suya
+C 0x8036 su direccion
+C 0x803A a la pila, y el puntero del programa de vuelta
+C 0x803B los parametros, a 0xE800
+C 0x803E el puntero, a la pila otra vez
+C 0x803F por donde vuelve
+C 0x8043 y encima, la rutina
+C 0x8044 HL = los parametros
+C 0x8048 a la rutina
+L 0x8049 vuelve_al_basic
+C 0x8049 por donde sigue el programa
+C 0x804A sin acarreo: atendida
+L 0x804C recoge_parametros  Lo que va entre parentesis: valores hasta el punto y coma, y desde ahi las variables donde dejar los resultados. Dos bytes cada uno, en 0xE800
+C 0x804C un caracter atras
+C 0x804D CHRGTR: el siguiente que no sea un espacio
+C 0x804E no lleva parametros
+C 0x804F ahi se dejan
+C 0x8053 SYNCHR: tiene que venir un "("
+D 0x8054 0x8055 parentesis  La letra "(" que comprueba el rst 8 de 0x8053
+L 0x8055 parametro
+C 0x8055 un ";"?
+C 0x8059 o el final?
+L 0x805D parametro_valor
+C 0x805D FRMQNT de la ROM del BASIC: calcula la expresion, y la da entera en DE
+C 0x8060 guardada
+C 0x806B otro mas?
+C 0x806F se salta la coma
+L 0x8072 parametro_variables
+C 0x8072 se salta el punto y coma
+L 0x8073 parametro_variable
+C 0x8073 el final?
+L 0x8077 parametro_direccion
+C 0x8077 PTRGET de la ROM del BASIC: donde esta la variable
+C 0x807A su direccion
+C 0x8085 otra mas?
+C 0x8089 se salta la coma
+L 0x808C parametros_fin
+C 0x808C lo que hay detras del ")"
+C 0x808D nada mas: bien
+C 0x808E sobra algo: "Syntax error"
+D 0x8091 0x80E2 n_ordenes  Los catorce nombres, acabados en 0: SYSI, FIELDI, SHOT, TARGET, PLACEQ, SCRTCH, POCKET, CLRBL, SCRI, STRSET, JOY, TRIG, SOFF y RES
+D 0x80E2 0x80FE t_ordenes  Y sus rutinas, en el mismo orden. La de RES es 0000: reiniciar el ordenador
+F 0x80E2 w7
+B 0x80FE ===== LA PUERTA DE CADA ORDEN: de los parametros a las variables, y vuelta =====
+L 0x80FE c_pocket  _POCKET(n): marca la tronera de la suerte, de 1 a 6; con 0, la quita
+L 0x8104 c_strset  _STRSET(mando, demostracion; fuerza)
+C 0x8104 el mando que juega
+C 0x810A juega solo?
+C 0x8110 hasta que se pulsa
+C 0x8113 la variable
+C 0x8116 la fuerza
+C 0x8118 un entero de dos bytes
+L 0x811B c_shot  _SHOT(vx, vy, rozamiento, demostracion; B(0), mando): el tiro entero. Vuelve cuando se paran todas, y en B(0)-B(6) deja como ha quedado cada bola
+C 0x811B la velocidad de la blanca, a lo ancho
+C 0x8121 y a lo alto
+C 0x8127 el rozamiento
+C 0x812D juega solo?
+C 0x8133 el tiro
+C 0x8136 B(0)
+C 0x8139 como han quedado
+C 0x813C siete bolas
+L 0x813E c_shot_bola
+C 0x813F 255 en la mesa, o la tronera
+C 0x8141 de dos bytes
+C 0x8147 la ultima variable
+C 0x814A en la demostracion, el mando que se ha pulsado; o 255
+L 0x8152 c_target  _TARGET(mando, demostracion; dx, dy): la mira. Devuelve cuanto hay de la blanca a la mira
+C 0x815E hasta que se pulsa
+C 0x8161 a lo ancho
+C 0x816B y a lo alto
+L 0x8176 c_placeq  _PLACEQ(x, y; vale): pone la blanca. Con x = 0, y es el mando y la pone el que juega
+C 0x8176 los dos parametros, a la posicion
+C 0x817E la pone
+C 0x8181 -1 si vale, 0 si estorba
+L 0x8188 c_joy  _JOY(mando; direccion): solo cuando cambia
+C 0x818E de 0 a 8
+L 0x8199 c_trig  _TRIG(mando; pulsado): solo cuando se acaba de pulsar
+C 0x819F 0 o 255
+C 0x81A7 repetido en los dos bytes: 0 o -1
+L 0x81A9 c_clrbl  _CLRBL(; quedan): olvida las que han caido en este tiro. -1 si aun quedan bolas en la mesa
+B 0x81B3 ===== EL TIRO =====
+L 0x81B3 tira
+C 0x81B3 dos cuadros
+C 0x81B6 T32ATR: los sprites
+C 0x81B9 la x del taco, el plano 9
+C 0x81BE RDVRM: hasta donde se ha echado atras
+C 0x81C2 lo que lo separa de la bola
+C 0x81C4 un cuarto por paso
+C 0x81C8 y si no llega a uno
+L 0x81CB tira_paso
+L 0x81CC tira_taco
+C 0x81CC un cuadro
+C 0x81D0 mas cerca
+C 0x81D1 ha llegado a la bola?
+C 0x81D5 no la pasa
+L 0x81D7 tira_dibuja
+C 0x81DA WRTVRM: la mitad de la punta
+C 0x81E1 16 puntos mas alla
+C 0x81E3 WRTVRM: la otra
+C 0x81E7 ha dado?
+C 0x81EB la mira
+C 0x81ED fuera
+C 0x81F0 el golpe
+L 0x81F3 tira_cuadro  Un paso de la fisica por cuadro, mientras se mueva alguna
+C 0x81F4 ninguna se mueve, de momento
+C 0x81F7 las siete bolas
+C 0x81FA el cuadro siguiente
+C 0x81FD y a sus sprites
+C 0x8200 INTFLG
+C 0x8203 CTRL+STOP?
+C 0x8207 se mueve alguna?
+C 0x820D juega solo?
+C 0x8213 si: mira los cuatro mandos
+C 0x8216 del 3 al 0
+L 0x8218 tira_mira_boton
+C 0x8219 su boton?
+C 0x821D si: se acaba
+C 0x8223 el anterior
+C 0x8226 ninguno: 0xE822 se queda en 255
+L 0x8228 tira_fin
+C 0x822B el taco
+C 0x822D nueve bytes: dos sprites y la y del tercero
+C 0x8230 fuera de la pantalla
+C 0x8232 FILVRM
+L 0x8235 pon_bolas  Las siete, de su posicion a su sprite
+C 0x8235 de la 7 a la 1
+L 0x8237 pon_bola
+C 0x823A donde esta
+C 0x823D en puntos
+C 0x8243 como esta
+C 0x8249 en la mesa: se dibuja
+L 0x824F pon_bola_otra
+B 0x8253 ===== LA MIRA =====
+L 0x8253 apunta  Mueve la mira hasta que se pulsa
+C 0x8253 juega solo?
+C 0x825A el plano de la mira
+C 0x825C hasta donde puede ir
+C 0x825F la mueve quien juega
+L 0x8264 apunta_solo  La demostracion apunta siempre a la bola de numero mas bajo que quede
+C 0x8265 la blanca
+C 0x8268 en puntos
+C 0x826B guardada
+C 0x8270 la mira, otra vez el dibujo 0
+C 0x8273 desde la 6: la primera que se mira es la 1
+C 0x8275 una que este en la mesa
+C 0x8279 donde esta
+L 0x827F apunta_solo_paso  La lleva punto a punto
+C 0x8281 la mira, dibujada
+C 0x8284 la bola
+C 0x8287 la mira
+C 0x828C cuanto falta a lo ancho
+C 0x8298 ya esta a su altura
+C 0x829C el salto cae en medio de una instruccion: ahi hay un `dec de`
+C 0x829E un punto arriba
+C 0x829F nunca salta: su segundo byte es el `dec de`
+C 0x82A1 un punto abajo o arriba
+C 0x82A7 a lo ancho ya esta
+L 0x82AB apunta_solo_x
+C 0x82AD ya esta en la bola
+L 0x82AF apunta_solo_x_paso
+C 0x82AF lo mismo: a un `dec de` escondido
+C 0x82B1 un punto a la derecha
+L 0x82B4 apunta_solo_pon
+C 0x82B4 su sitio nuevo
+C 0x82BB sin salirse
+C 0x82BE un punto por cuadro
+L 0x82C3 apunta_solo_ya
+C 0x82C3 dos puntos a la derecha
+C 0x82CC y dos arriba
+C 0x82D6 la blanca, para restar
+L 0x82D9 apunta_fin
+C 0x82D9 de la blanca a la mira
+B 0x82DC ===== PONER LA BLANCA =====
+L 0x82DC pon_blanca
+C 0x82DC x = 0: la pone el que juega
+C 0x82E2 y el segundo parametro es su mando
+C 0x82E8 ya estaba en algun sitio?
+C 0x82EC si: desde ahi
+C 0x82EE no: en x = 179
+C 0x82F4 y = 115
+L 0x82FA pon_blanca_mueve
+C 0x82FB con el dibujo de una bola
+C 0x82FD solo en su zona
+L 0x8303 pon_blanca_mira
+C 0x8303 donde se quiere poner
+C 0x8306 contra las otras seis
+L 0x8308 pon_blanca_choca
+C 0x830D se tocan?
+C 0x8311 si: no vale
+C 0x8313 otra
+C 0x8315 no toca ninguna
+C 0x831A la mira, fuera
+C 0x831F la blanca, en su sprite
+C 0x8322 de puntos a su medida
+C 0x8326 guardada
+C 0x8329 en la mesa
+C 0x832E -1: vale
+L 0x8331 pon_blanca_no
+C 0x8338 se guarda igual, para empezar desde ahi la vez siguiente
+C 0x833B 0: no vale
+L 0x833F bola_en_mesa  La siguiente a E que este en la mesa
+C 0x8341 hay seis
+C 0x8345 y vuelve a la 1
+L 0x8347 bola_en_mesa_mira
+C 0x834E esta
+C 0x834F no esta: otra
+B 0x8352 ===== LA FUERZA =====
+L 0x8352 elige_fuerza  El taco va y viene hasta que se pulsa. En C, de 15 a 127
+C 0x8358 el plano 9
+C 0x835E el taco y la bola
+C 0x8364 LDIRVM
+C 0x8369 de cuatro en cuatro, desde 15
+L 0x836D elige_fuerza_paso
+C 0x836D dos cuadros
+C 0x8371 mas o menos
+C 0x8373 un punto por cada cuatro
+C 0x8377 pegado a la bola
+C 0x837B WRTVRM
+C 0x8382 la otra mitad
+C 0x8384 WRTVRM
+C 0x8388 ha llegado abajo?
+C 0x838C o arriba?
+C 0x8390 juega solo?
+C 0x8394 si: al primer tope, con toda la fuerza
+L 0x8396 elige_fuerza_vuelve
+C 0x8397 al reves
+L 0x8399 elige_fuerza_boton
+C 0x839A pulsado?
+C 0x839F no: sigue
+L 0x83A1 elige_fuerza_fin
+D 0x83A3 0x83AF s_taco  Los tres sprites de abajo: las dos mitades del taco, rojo oscuro, y la bola
+F 0x83A3 4
+B 0x83AF ===== MOVER ALGO POR LA MESA =====
+L 0x83AF mueve  La mira o la blanca: el dibujo C, desde donde estuviera la bola A y sin salirse de DE, hasta que se pulsa
+C 0x83B1 donde esta
+C 0x83B4 en puntos
+C 0x83B7 guardado
+C 0x83BE su dibujo, en el plano 0
+L 0x83C1 mueve_paso
+C 0x83C3 en su sitio
+C 0x83C6 el boton?
+C 0x83C9 no
+C 0x83CC si: ahi se queda
+L 0x83CE mueve_lee
+C 0x83CE el mando 3 es la bola del puerto 2
+C 0x83D5 de 0 a 8
+C 0x83D8 dos bytes
+C 0x83DC cuanto se mueve
+L 0x83E5 mueve_lee_bola
+C 0x83E5 lo que ha rodado
+L 0x83E8 mueve_suma
+C 0x83EC con signo
+C 0x83F0 a lo ancho
+C 0x83FB y a lo alto
+C 0x8400 sin salirse
+L 0x8405 sin_salirse  La tabla HL: x mas grande y mas pequena, y mas grande y mas pequena
+C 0x840E se pasa por la derecha?
+C 0x8412 en el borde
+L 0x8416 sin_salirse_izquierda
+C 0x841F o por la izquierda?
+C 0x8424 en el borde
+L 0x8428 sin_salirse_arriba
+C 0x8431 o por arriba?
+C 0x8436 en el borde
+L 0x843A sin_salirse_abajo
+C 0x8443 o por abajo?
+C 0x8447 en el borde
+D 0x844C 0x845E t_rumbos  Por cada direccion de GTSTCK, x e y: un punto. La y crece hacia arriba
+F 0x844C 2
+D 0x845E 0x8466 limites_mira  Hasta donde llega la mira: x de 23 a 232, y de 55 a 176
+F 0x845E w4
+D 0x8466 0x846E limites_blanca  Y la blanca al ponerla: x de 179 a 226, y de 61 a 170
+F 0x8466 w4
+B 0x846E ===== LA BOLA DEL PUERTO 2 (el mando) =====
+L 0x846E lee_bola  Lo que ha rodado: C a lo ancho, E a lo alto
+C 0x846F registro 15 del PSG
+C 0x8471 puerto 2, con la patilla 8 a cero
+C 0x8473 WRTPSG
+C 0x8476 el primer eje
+C 0x847C y a uno
+C 0x847E WRTPSG
+C 0x8481 el otro
+C 0x8484 la y crece hacia arriba
+C 0x848C WRTPSG: otra vez a cero
+L 0x8492 lee_bola_eje  De -8 a 7
+C 0x8492 registro 14
+C 0x8494 RDPSG
+C 0x8499 viene con 8 de mas
+C 0x849B negativo?
+C 0x849E con signo
+B 0x84A1 ===== LAS BOLAS CAIDAS =====
+L 0x84A1 olvida_caidas  C = FF si queda alguna de las seis en la mesa
+C 0x84A1 la bola 1
+C 0x84A4 seis
+L 0x84A8 olvida_caida
+C 0x84AA esta en la mesa
+C 0x84AE caida, y ya contada: 0
+L 0x84AF olvida_caida_otra
+C 0x84B0 se juntan todas
+L 0x84B5 c_scrtch  _SCRTCH: se ha colado la blanca. Las que han caido en este mismo tiro vuelven a la mesa
+C 0x84B5 a su punto: x = 75
+C 0x84BB y = 115
+C 0x84C1 desde la bola 1
+L 0x84C6 repone
+C 0x84C8 cayo antes: no vuelve
+C 0x84CA esta en la mesa
+L 0x84CE repone_mira
+C 0x84CE contra todas las demas
+L 0x84D0 repone_choca
+C 0x84D1 consigo misma, no
+C 0x84D8 se tocan?
+C 0x84DD si: un punto a la izquierda
+C 0x84E2 o mas arriba, si no cabe
+C 0x84E5 y otra vez contra todas
+L 0x84E7 repone_no_choca
+L 0x84E8 repone_otra
+C 0x84E9 hasta la blanca
+C 0x84EF su plano es uno mas
+C 0x84F2 dibujada
+C 0x84F5 de puntos a su medida
+C 0x84FC en la mesa
+C 0x84FF guardada
+C 0x8505 la siguiente, 12 puntos a la izquierda
+L 0x850E repone_siguiente
+C 0x8511 las seis
+L 0x8516 repone_fila
+C 0x8519 x menor que 29?
+C 0x8520 cabe
+C 0x8521 no: vuelve a 75
+C 0x852A y 12 puntos mas abajo
+L 0x8532 marca_tronera  La tronera A, en el plano 12
+C 0x8532 cuatro bytes
+C 0x8537 dos cuadros
+C 0x853A el plano 12
+C 0x8549 LDIRVM
+D 0x854C 0x8568 s_troneras  La mano que senala cada tronera: y, x, dibujo y color. La 0 es "ninguna"
+F 0x854C 4
+B 0x8568 ===== EL CUADRO =====
+L 0x8568 espera_dos  Dos cuadros
+L 0x856B espera_cuadro
+C 0x856C H.TIMI
+C 0x856F un ret? entonces no hay quien avise
+C 0x8572 lo pone la interrupcion
+L 0x8575 espera_cuadro_mira
+C 0x8579 gastado
+L 0x857C vdp_mio  Apaga la interrupcion del VDP
+C 0x857E RG1SAV
+C 0x8581 sin el bit 5
+C 0x8586 WRTVDP
+C 0x858B y las del Z80
+L 0x858D vdp_suelto  Y la vuelve a encender
+C 0x8592 con el bit 5
+C 0x8597 WRTVDP
+L 0x859E letra  H.CHPU: cada letra que escribe el BASIC, con la interrupcion cortada para que no le pise la direccion de la VRAM
+C 0x859F esta rutina llama a CHPUT, que vuelve a pasar por aqui
+C 0x85A2 una vez si y otra no
+C 0x85A7 la segunda: nada
+C 0x85AA cortada
+C 0x85AD CHPUT
+C 0x85B0 suelta
+C 0x85B3 lo que habia guardado CHPUT la primera vez
+C 0x85B8 y no vuelve a el: la letra ya esta escrita
+L 0x85B9 letra_segunda
+B 0x85BB ===== LOS MANDOS =====
+L 0x85BB lee_rumbo  De 0 a 8. La primera vez que cambia, y desde 30 cuadros despues, en todos
+C 0x85BB un cuadro
+C 0x85C8 pulsado?
+C 0x85CA suelto: la proxima es nueva
+L 0x85CD lee_rumbo_pulsado
+C 0x85D0 ya ha pasado la espera
+C 0x85D2 acaba de pulsarse
+C 0x85D5 un cuadro menos
+C 0x85D6 mientras tanto, nada
+L 0x85D8 lee_rumbo_nuevo
+C 0x85D8 30 cuadros
+L 0x85DA lee_rumbo_vale
+L 0x85DC lee_rumbo_una_vez  Lo mismo, sin repetir
+C 0x85E8 suelto
+L 0x85EB lee_rumbo_una_vez_pulsado
+C 0x85EB era nuevo?
+C 0x85EF si: vale
+C 0x85F0 no: 0
+L 0x85F2 rumbo_mando
+C 0x85F2 el 3 es la bola del puerto 2
+C 0x85F6 hay bola?
+C 0x85FA no
+C 0x85FB GTSTCK(0): con la bola, el rumbo lo dan los cursores
+C 0x8601 GTTRIG: su segundo boton
+C 0x8606 suelto: el de los cursores
+C 0x8608 pulsado: 3, a la derecha
+L 0x860A rumbo_mando_fin
+L 0x860C rumbo_mando_normal
+C 0x860C GTSTCK
+L 0x860F lee_boton  Solo cuando se acaba de pulsar
+C 0x8612 el que toque
+C 0x861B suelto: el proximo es nuevo
+L 0x861E lee_boton_pulsado
+C 0x861E era nuevo?
+C 0x8622 si: vale
+C 0x8623 no: 0
+L 0x8625 boton_mando
+C 0x8625 el teclado y el mando 1
+C 0x862A hay bola?
+C 0x862F mando 2?
+C 0x8631 si
+C 0x8633 el 3, con la bola enchufada
+C 0x8635 el 3, sin bola: nadie
+L 0x8637 boton_mando_2
+C 0x8637 con bola, el mando 2 no contesta
+L 0x8638 boton_mando_bola
+L 0x863A boton_mando_lee
+C 0x863A GTTRIG
+B 0x863D ===== LOS SPRITES =====
+L 0x863D sitio_sprite  HL = 0xEC00 + 4 C
+L 0x8645 pon_dibujo_sprite  A, el dibujo del plano C
+L 0x864C pon_sprite  El plano C, en la posicion de puntos
+C 0x8652 la y crece hacia arriba
+C 0x8656 185 menos y
+C 0x865B el centro de la bola
+L 0x865F quita_sprite  El plano C, fuera
+C 0x8662 y = 192
+L 0x8665 quita_sprites  Los ocho
+L 0x8667 quita_sprites_uno
+L 0x866F c_soff  _SOFF: ni sprites ni interrupcion
+C 0x8672 que se vean fuera
+C 0x8678 los dos ganchos
+B 0x867B ===== PREPARAR LA MAQUINA =====
+L 0x867B c_sysi  _SYSI: SCREEN 1, sprites, casillas, colores y las tablas de cuentas
+C 0x867F ningun mando pulsado
+C 0x8686 BAKCLR: fondo negro
+C 0x8689 BDRCLR: borde negro
+C 0x868E FORCLR: blanco
+C 0x8691 INIT32
+C 0x8698 sprites de 16x16
+C 0x869B CLRSPR
+C 0x869F CALPAT: donde van los dibujos
+C 0x86A3 seis de 32 bytes
+C 0x86A9 LDIRVM
+C 0x86AF los ocho de las bolas
+C 0x86B2 sus colores
+L 0x86B9 sysi_sprite
+C 0x86BB el dibujo 1: una bola
+C 0x86BE su color
+C 0x86C3 las casillas
+L 0x86C6 sysi_casillas
+C 0x86C7 un 0: se acabo
+C 0x86CB cuantas
+C 0x86CE por ocho
+C 0x86D6 donde empieza el grupo siguiente
+C 0x86D9 la primera
+C 0x86E1 T32CGP: los dibujos
+C 0x86E9 LDIRVM
+L 0x86EF sysi_colores
+C 0x86EF T32COL
+C 0x86F2 desde la casilla 80
+C 0x86F9 seis grupos de ocho
+L 0x86FB sysi_color
+C 0x86FC WRTVRM
+C 0x8703 hay bola en el puerto 2?
+C 0x8706 1 si la hay
+C 0x870B los cuadrados de 0 a 255
+C 0x870D 0xE876
+L 0x8711 sysi_cuadrado
+C 0x8715 n por n
+C 0x8724 y vuelta a cero
+C 0x8726 la tabla de angulos
+C 0x8729 comprimida
+L 0x872C sysi_angulos
+C 0x872D el final
+C 0x872F la interrupcion, suelta
+C 0x8733 cuantas veces
+L 0x8735 sysi_angulo
+L 0x873B c_fieldi  _FIELDI: la mesa y las siete bolas en su sitio
+C 0x8741 el rozamiento
+C 0x8744 129 menos el rozamiento
+C 0x8748 cada cuantos cuadros frena
+C 0x874B las posiciones
+C 0x8751 siete bolas y un hueco
+C 0x8754 y se copian
+C 0x8756 16 ceros y ocho FF
+L 0x875A fieldi_llena
+C 0x875E desde aqui, FF: en la mesa
+L 0x875F fieldi_llena_otra
+C 0x8762 las siete, dibujadas
+L 0x8764 fieldi_bola
+C 0x8773 menos la blanca
+C 0x8777 y los dos ganchos
+L 0x877A c_scri  _SCRI: la mesa, sin bolas
+C 0x877D cuantas veces y que casilla
+C 0x8780 T32NAM
+L 0x8783 scri_tramo
+C 0x8784 un 0: se acabo
+L 0x878A scri_casilla
+C 0x878A WRTVRM
+L 0x8793 scri_fin
+L 0x8797 busca_bola  Sin acarreo si el puerto 2 contesta un 8, lo que da la bola quieta
+C 0x8798 registro 15 del PSG
+C 0x879A puerto 2, con la patilla 8 a uno
+C 0x879C WRTPSG
+C 0x879F y a cero
+C 0x87A1 WRTPSG
+C 0x87A4 registro 14
+C 0x87A6 RDPSG
+C 0x87AB la bola quieta
+C 0x87AF no hay bola
+B 0x87B1 ===== LOS RUIDOS =====
+L 0x87B1 suena_taco  El taco. Con todos los que manden mas que el
+C 0x87B4 el bit 2
+C 0x87B9 18 cuadros
+L 0x87C3 suena_bolas  Dos bolas que chocan
+C 0x87C6 suena uno que manda mas?
+C 0x87C8 si: nada
+C 0x87C9 el bit 1
+L 0x87D8 suena_tronera  Una bola que cae
+C 0x87DB solo la calla la blanca
+C 0x87DE el bit 3
+C 0x87E3 ocho cuadros
+L 0x87ED suena_colada  Cae la blanca. Manda sobre todos
+C 0x87F5 59 cuadros
+L 0x87FF suena_banda  Un rebote en la banda, o en el pico de una tronera
+C 0x8802 cualquier otro manda mas
+C 0x8805 el bit 0
+L 0x8812 suena
+C 0x8812 a que registros
+L 0x8815 suena_registro
+C 0x8816 el FF del final
+C 0x8819 WRTPSG
+D 0x8820 0x8840 posiciones  Donde empieza cada bola: ocho x y ocho y, en 128 partes de punto. La primera es la blanca, sin poner
+F 0x8820 w8
+D 0x8840 0x8848 colores_bolas  La mira, la blanca (gris) y las seis bolas
+D 0x8848 0x884E colores_casillas  Seis grupos de ocho, desde la casilla 80
+D 0x884E 0x890E sprites  Seis dibujos: la mira, la bola, la punta y el mango del taco, y la mano que senala la tronera, hacia abajo y hacia arriba
+F 0x884E 16
+D 0x890E 0x8A05 casillas  25 casillas desde la 80, tres desde la A0 y dos desde la A8, con su cuenta delante
+F 0x890E 2,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,2,8,8,8,2,8,8,1
+D 0x8A05 0x8B40 mesa  La pantalla entera: cuantas veces y que casilla
+D 0x8B40 0x8B49 r_ruidos  Los registros del PSG que se escriben, hasta FF
+D 0x8B49 0x8B51 ruido_taco  Tono, ruido, mezcla, volumen, envolvente (dos) y su forma
+D 0x8B51 0x8B59 ruido_bolas  Dos bolas
+D 0x8B59 0x8B61 ruido_tronera  Una bola que cae
+D 0x8B61 0x8B69 ruido_colada  La blanca que cae
+D 0x8B69 0x8B71 ruido_banda  La banda
+B 0x8B71 ===== LA FISICA: un paso de las siete bolas =====
+L 0x8B71 fisica  Mueve las siete, frena, y mira choques, bandas y troneras
+C 0x8B71 cada cuantos cuadros se frena
+C 0x8B75 todavia no
+C 0x8B78 otra vuelta: 129 menos el rozamiento
+L 0x8B80 fisica_mueve
+C 0x8B80 de la 6 a la 0
+L 0x8B85 fisica_bola
+C 0x8B85 su velocidad
+C 0x8B8E las dos a cero?
+C 0x8B8F parada
+C 0x8B91 con signo, a 16 bits
+C 0x8B94 guardada
+C 0x8B97 por cuatro
+C 0x8B9A donde estaba
+C 0x8B9D sumadas
+C 0x8BA0 y guardada
+C 0x8BA3 algo se mueve
+B 0x8BA7 -- El rozamiento: quita siempre lo mismo, vaya a la velocidad que vaya
+C 0x8BA7 la velocidad
+C 0x8BAA sin signo
+C 0x8BAD al cuadrado
+C 0x8BB0 y sumadas
+C 0x8BB6 menos de 36?
+C 0x8BBE casi parada: del todo
+L 0x8BC6 fisica_frena
+C 0x8BC6 toca frenar?
+C 0x8BCA no
+C 0x8BCC la velocidad
+C 0x8BCF hacia donde va
+C 0x8BD5 su coseno
+C 0x8BD8 a lo ancho
+C 0x8BDE su seno
+C 0x8BE1 y a lo alto
+C 0x8BE4 entre 64: hasta tres unidades
+C 0x8BE9 la velocidad
+C 0x8BEC menos eso
+L 0x8BEF fisica_guarda
+L 0x8BF2 fisica_otra
+B 0x8BF9 -- Los choques entre bolas: cada una con las de numero menor
+C 0x8BF9 desde la 6
+L 0x8BFE choques
+C 0x8C02 como esta
+C 0x8C09 caida
+C 0x8C0A no choca con nadie
+C 0x8C0D desde la anterior
+C 0x8C12 donde esta
+C 0x8C15 en puntos
+C 0x8C18 guardado
+L 0x8C1B choques_pareja
+C 0x8C1F como esta la otra
+C 0x8C26 caida
+C 0x8C27 otra
+C 0x8C2A la primera
+C 0x8C2D la segunda
+C 0x8C30 en puntos
+C 0x8C33 lo que las separa
+C 0x8C36 sin signo
+C 0x8C3C 11 puntos
+C 0x8C42 lejos, a lo ancho
+C 0x8C4B lejos, a lo alto
+C 0x8C4E y de verdad, en diagonal?
+C 0x8C51 no llegan a tocarse
+C 0x8C54 si: otra vez las dos posiciones, enteras
+C 0x8C5A en puntos y su fraccion
+C 0x8C5D chocan
+L 0x8C63 rebote  Dos bolas iguales que chocan se cambian la parte de la velocidad que va en la linea de sus centros
+C 0x8C63 la linea de los centros
+C 0x8C66 su angulo
+C 0x8C6C la velocidad de la segunda
+C 0x8C6F y la de la primera
+C 0x8C72 con signo, las cuatro
+C 0x8C75 una respecto a la otra
+C 0x8C78 hacia donde
+C 0x8C81 contra la linea de los centros
+C 0x8C82 un cuarto de vuelta
+C 0x8C84 mas de media: ya se separan
+C 0x8C86 no hay choque
+C 0x8C90 otra vez la diferencia
+C 0x8C93 cuanto vale
+C 0x8C99 el angulo entre las dos
+C 0x8C9D su coseno
+C 0x8CA3 la parte que va en la linea
+C 0x8CA6 guardada
+C 0x8CAC media vuelta mas
+C 0x8CAF su coseno
+C 0x8CB2 por esa parte
+C 0x8CB5 a lo ancho
+C 0x8CB8 la parte
+C 0x8CBC su seno
+C 0x8CBF por esa parte
+C 0x8CC2 y a lo alto
+C 0x8CC5 la primera
+C 0x8CCB la gana
+C 0x8CCE guardada
+C 0x8CD1 la segunda
+C 0x8CD4 la pierde
+C 0x8CD7 guardada
+C 0x8CDD ha cambiado algo?
+L 0x8CE3 rebote_mira
+C 0x8CE8 nada: ni suena
+C 0x8CEC contra un pico de tronera?
+C 0x8CEE no: dos bolas
+C 0x8CF1 si: como la banda
+L 0x8CF4 choques_otra
+B 0x8CFB -- Las bandas y las troneras
+L 0x8CFB bandas
+C 0x8CFB la bola
+C 0x8CFE en puntos
+C 0x8D04 y su velocidad
+C 0x8D0A x = 226
+C 0x8D10 no llega a la banda derecha
+C 0x8D12 a que altura
+C 0x8D15 67: por debajo esta la tronera de la esquina
+C 0x8D19 164: y por encima, la otra
+C 0x8D21 va hacia la derecha: rebota
+C 0x8D24 ya vuelve
+L 0x8D26 bandas_derecha_hueco
+C 0x8D29 x = 232
+C 0x8D2F ha pasado el hueco: dentro
+C 0x8D33 choca con sus picos?
+L 0x8D38 bandas_izquierda
+C 0x8D3B x = 29
+C 0x8D41 no llega
+C 0x8D52 ya vuelve
+L 0x8D55 bandas_rebota_x
+C 0x8D58 al reves, a lo ancho
+C 0x8D5D si se movia, suena
+C 0x8D60 guardada
+L 0x8D65 bandas_izquierda_hueco
+C 0x8D68 x = 23
+C 0x8D6E dentro
+C 0x8D71 los picos de la izquierda
+L 0x8D76 bandas_y
+C 0x8D7C y = 170
+C 0x8D7E no llega a la banda de arriba
+C 0x8D85 x = 35: la tronera de la esquina
+C 0x8D8F x = 220: la otra
+C 0x8D98 x = 119
+C 0x8D9E antes de la del medio
+C 0x8DA2 x = 136
+C 0x8DA7 en la del medio
+L 0x8DA9 bandas_arriba
+C 0x8DAD sube: rebota
+L 0x8DB2 bandas_arriba_hueco
+C 0x8DB5 y = 176: dentro
+C 0x8DB9 los picos de arriba
+L 0x8DC0 bandas_abajo
+C 0x8DC0 y = 61
+C 0x8DC2 no llega a la de abajo
+C 0x8DC9 las mismas tres troneras
+C 0x8DD3 x = 220
+C 0x8DDC x = 119
+C 0x8DE6 x = 136
+L 0x8DED bandas_abajo_rebota
+C 0x8DF1 ya sube
+L 0x8DF4 bandas_rebota_y
+C 0x8DF4 al reves, a lo alto
+C 0x8DF9 si se movia, suena
+C 0x8DFC guardada
+L 0x8DFF bandas_sigue
+L 0x8E01 bandas_abajo_hueco
+C 0x8E04 y = 55: dentro
+C 0x8E08 los picos de abajo
+L 0x8E0F dentro  La bola cae en una tronera
+C 0x8E0F la 1, la de la izquierda
+C 0x8E15 hasta donde llega cada una: 75, 179 y lo demas
+L 0x8E18 dentro_columna
+C 0x8E1C es de esta
+C 0x8E20 la siguiente, a la derecha
+L 0x8E25 dentro_fila
+C 0x8E29 y = 115: la mitad de la mesa
+C 0x8E2C arriba: de la 1 a la 3
+C 0x8E2E abajo: de la 4 a la 6
+L 0x8E30 dentro_apunta
+C 0x8E30 que bola
+C 0x8E3B en que tronera ha caido
+C 0x8E3E parada
+C 0x8E44 en el sitio de siempre
+C 0x8E47 y su velocidad
+C 0x8E4C su sprite, fuera
+C 0x8E50 es la blanca?
+C 0x8E52 si: su ruido
+L 0x8E57 dentro_suena
+L 0x8E5A bandas_otra
+C 0x8E5E ya estan todas
+C 0x8E5F otra vez choques y bandas
+C 0x8E62 y la blanca, solo con las bandas
+C 0x8E66 si no ha caido
+L 0x8E6A picos  Los dos (o cuatro) picos de la tronera, uno a uno, como si fueran bolas quietas
+C 0x8E6A cual es la primera de la tabla
+C 0x8E6D el hueco 7 hace de segunda bola
+L 0x8E72 picos_otro
+C 0x8E83 su x
+C 0x8E87 y su y
+C 0x8E8D FF: ya no hay mas
+C 0x8E8F la bola
+C 0x8E92 lo que las separa
+C 0x8E95 sin signo
+C 0x8E9B seis puntos: el pico no tiene grosor
+C 0x8EA1 lejos
+C 0x8EA9 lejos
+C 0x8EAB en diagonal
+C 0x8EB6 mas de 26: lejos
+C 0x8EBD el pico
+C 0x8EC0 y otra vez el pico: el centro de la bola imaginaria, detras de el
+C 0x8EC3 menos la bola
+C 0x8EC9 es la posicion de la segunda
+C 0x8ECC la velocidad de la bola
+C 0x8ED2 la mitad, al reves
+C 0x8EE3 es la de la segunda: asi rebota sin moverla
+C 0x8EE6 las dos posiciones
+C 0x8EEC chocan
+L 0x8EEF picos_siguiente
+D 0x8EFA 0x8F34 t_picos  Los picos de las troneras, x e y, y FFFF al final de cada grupo: derecha, izquierda, arriba y abajo
+F 0x8EFA w2,w2,w1,w2,w2,w1,w4,w4,w1,w4,w4,w1
+D 0x8F34 0x8F38 t_columnas  Hasta que x llega cada columna de troneras, leido hacia atras: 75, 179 y todo lo demas (el FFFF de antes)
+F 0x8F34 w2
+B 0x8F38 ===== COGER Y GUARDAR =====
+L 0x8F38 pos1_de_i  La posicion de la primera bola, a la primera pareja
+L 0x8F3D pos1_de_j  La de la segunda, a la primera
+C 0x8F40 el destino cae dentro de la rutina que empieza con otro indice
+L 0x8F42 pos2_de_i  A la segunda pareja
+L 0x8F47 pos2_de_j
+L 0x8F4C guarda_pos1_i  La primera pareja, a la posicion de la primera bola
+L 0x8F51 guarda_pos1_j
+L 0x8F56 guarda_pos2_i  La segunda pareja
+L 0x8F5B guarda_pos2_j  No la llama nadie
+L 0x8F60 pos1  La posicion de la bola A, a 0xE868 y 0xE86A
+C 0x8F63 dos bytes por bola
+C 0x8F65 las x
+C 0x8F70 y las y
+L 0x8F7C pos2  A 0xE86C y 0xE86E
+L 0x8F98 guarda_pos1  De 0xE868 y 0xE86A, a la posicion de la bola A
+L 0x8FB4 guarda_pos2  De 0xE86C y 0xE86E
+L 0x8FD0 vel1_de_i  La velocidad de la primera bola, a la primera pareja
+L 0x8FD5 vel1_de_j
+L 0x8FDA vel2_de_i
+L 0x8FDF vel2_de_j  No la llama nadie
+L 0x8FE4 guarda_vel1_i
+L 0x8FE9 guarda_vel1_j
+L 0x8FEE guarda_vel2_i
+L 0x8FF3 guarda_vel2_j  No la llama nadie
+L 0x8FF8 vel1  La velocidad de la bola A: un byte con signo en cada eje
+C 0x8FFB a lo ancho
+C 0x9003 y a lo alto
+L 0x900C vel2
+L 0x9020 guarda_vel1
+L 0x9034 guarda_vel2
+B 0x9048 ===== CUENTAS =====
+L 0x9048 signo_2  Pone el signo a los bytes altos de la segunda pareja. No la llama nadie
+L 0x904F signo_1  A los de la primera
+C 0x9051 el que quiera las cuatro entra por 0x9052: el `ld de` esconde un `ld b,4`
+L 0x9057 signo_uno
+C 0x9058 el bit del signo
+C 0x9059 00 o FF
+L 0x9060 por_4  La primera pareja, por cuatro
+C 0x9063 por dos
+C 0x9064 y por dos
+L 0x9071 a_puntos_2  De la medida de las posiciones a puntos enteros y fraccion: la segunda pareja
+L 0x9078 a_puntos_1  La primera
+C 0x907A y por 0x907B, las dos: otro `ld b,4` escondido
+L 0x9080 a_puntos_uno
+C 0x9080 el byte alto son puntos, sin el ultimo bit
+C 0x9082 que es el de arriba del bajo
+C 0x9087 y el noveno bit
+L 0x9091 sin_signo  El valor absoluto de la primera pareja
+C 0x9095 positiva
+C 0x909D cambiada de signo
+L 0x90A2 sin_signo_y
+C 0x90A6 positiva
+C 0x90AC cambiada de signo
+L 0x90B2 cuadrados  La primera pareja, al cuadrado, con la tabla de 0xE876
+C 0x90B7 cabe en la tabla
+C 0x90B9 no: lo mas grande que hay
+L 0x90C1 cuadrados_x
+C 0x90C4 dos bytes por numero
+L 0x90CF cuadrados_y
+C 0x90D4 cabe en la tabla
+C 0x90D6 no: lo mas grande que hay
+L 0x90DD cuadrados_y_tabla
+C 0x90E0 dos bytes por numero
+L 0x90EC raiz  La raiz de 0xE868: busca en la misma tabla, partiendo por la mitad
+C 0x90F0 desde 128
+L 0x90F4 raiz_paso
+C 0x90F5 la mitad del salto
+C 0x90FA su cuadrado
+C 0x9104 menos lo que se busca
+C 0x9107 justo
+C 0x910D se queda corto
+C 0x9110 ya no hay salto
+C 0x9113 menos
+L 0x9117 raiz_mas
+C 0x9117 ya no hay salto
+C 0x911A mas
+L 0x911D raiz_uno_menos
+L 0x911E raiz_fin
+L 0x9123 angulo  El angulo de la primera pareja: 256 en la vuelta entera
+C 0x9123 los dos signos, en B
+C 0x9133 y sin ellos
+C 0x913E cual es mas grande
+C 0x9143 la y
+C 0x9145 la x: cambiadas
+C 0x9146 apuntado
+L 0x9147 angulo_mitades
+C 0x914C caben en un byte
+C 0x914E no: la mitad de las dos
+L 0x9156 angulo_divide
+C 0x9158 cero: angulo 0
+C 0x915B no son iguales
+C 0x915D iguales: 32, media diagonal
+L 0x9161 angulo_cociente  La pequena, entre la grande y por 256
+C 0x9165 ocho bits
+L 0x9167 angulo_bit
+C 0x9167 el siguiente
+C 0x9168 cae en medio de una instruccion: un `sub e / scf` escondido
+C 0x916B lo mismo
+C 0x916D no cabe: un cero
+C 0x916E no se usa: tapa el `sub e / scf`
+C 0x9171 al cociente
+L 0x9176 angulo_tabla
+C 0x917E de 0 a 32
+C 0x9181 del otro lado de la diagonal
+L 0x9185 angulo_cuadrante
+C 0x9185 los dos signos
+C 0x9186 ninguno: tal cual
+C 0x9188 cae en un `ld b,0` escondido
+C 0x918A la x negativa
+C 0x918C cae en un `ld b,80` escondido
+C 0x918E las dos
+C 0x9190 media vuelta mas
+C 0x9192 solo la y
+C 0x9198 al reves
+L 0x919C angulo_media_vuelta
+C 0x91A2 y media vuelta mas, si toca
+L 0x91A4 modulo  Cuanto vale la velocidad: la raiz de la suma de los cuadrados
+C 0x91AD cabe
+C 0x91B0 no: 255
+L 0x91B7 entre_2  La segunda pareja, entre dos B veces, con su signo
+L 0x91CA a_medida  Al reves que a_puntos_1: de puntos a la medida de las posiciones
+L 0x91CF a_medida_uno
+C 0x91CF el noveno bit
+C 0x91D3 medio punto de mas
+L 0x91DF suma  La segunda pareja, a la primera
+L 0x91F6 resta  La primera menos la segunda
+L 0x9211 suma_xy  Las dos de la primera pareja, sumadas
+L 0x921D multiplica  Los bytes bajos de la primera pareja
+L 0x9224 multiplica_a  HL = A por E. Se queda tambien en 0xE868
+C 0x9227 ocho bits
+L 0x9229 multiplica_bit
+C 0x922A un cero
+C 0x922C un uno: suma
+L 0x922D multiplica_sigue
+L 0x923B se_tocan_i  No la llama nadie: mira la primera bola con la segunda pareja
+L 0x923E se_tocan  Acarreo si la bola de la primera pareja toca a la de la segunda
+C 0x923E en puntos
+C 0x9241 lo que las separa
+L 0x9247 mas_cerca_de_12
+C 0x924A la suma de los cuadrados
+C 0x924E no cabe: muy lejos
+C 0x9252 144: doce puntos, lo que mide una bola
+L 0x9259 coseno
+C 0x9259 un cuarto de vuelta mas
+L 0x925B seno  De -255 a 255, a 0xE86A
+C 0x925C media vuelta
+C 0x925E el primer cuarto
+C 0x9262 el segundo, igual pero al reves
+L 0x9266 seno_tabla
+C 0x9270 media vuelta de mas?
+C 0x9272 no
+C 0x9274 si: negativo
+L 0x927B seno_fin
+L 0x927F x1_de_x2  Un traje para cada pareja: copia de unas variables a otras
+L 0x9286 x1_de_y2
+L 0x928D x1_de_guardado
+L 0x9294 pareja1_de_2
+L 0x929E pareja1_de_guardada
+L 0x92A8 x2_de_x1
+L 0x92AF x2_de_y1
+L 0x92B6 x2_de_guardado
+L 0x92BD y2_de_x1
+L 0x92C4 pareja2_de_1
+L 0x92C7 y2_de_y1
+L 0x92CE pareja2_de_guardada
+L 0x92D8 guarda_x1
+L 0x92DF guarda_pareja1
+D 0x92E9 0x932C angulos_comprimidos  La tabla de arcotangentes: que angulo y cuantas veces seguidas, hasta FF. Son 256
+F 0x92E9 2
+D 0x932C 0x936D t_senos  Un cuarto de vuelta en 64 pasos: de 0 a 255
+F 0x932C 16
+B 0x936D ===== LA INTERRUPCION: ocho sprites donde caben cuatro =====
+L 0x936D interrupcion  H.TIMI: pone los sprites del cuadro anterior y prepara los del siguiente. El VDP solo pinta cuatro por linea; si hay mas bolas a la misma altura, se turnan las que mas tiempo llevan sin verse
+C 0x9374 lo preparado
+C 0x9377 nueve sprites
+C 0x937A LDIRVM
+C 0x9380 ya ha pasado un cuadro
+C 0x9385 INTFLG
+C 0x9389 CTRL+STOP?
+C 0x938D si: como si el programa hubiera puesto STOP ON
+C 0x938F TRPTBL, la entrada de STOP
+C 0x9392 ONGSBF: hay una trampa que atender
+L 0x9395 interrupcion_ruido
+C 0x9395 atendido
+C 0x9397 el ruido que suena
+C 0x939D ha acabado: vale cualquiera
+B 0x93A1 -- Las ocho bolas, ordenadas por altura
+L 0x93A1 ordena
+C 0x93A4 ocho
+L 0x93A7 ordena_numeros
+C 0x93A7 donde esta cada una en 0xEC00
+C 0x93AD y su altura
+L 0x93B4 ordena_alturas
+C 0x93BD la primera ya esta en su sitio
+C 0x93C9 y las otras siete, metidas en el suyo
+L 0x93CE ordena_bola
+C 0x93D1 su altura
+L 0x93D2 ordena_busca
+C 0x93D3 va aqui
+C 0x93D8 va al final
+L 0x93DA ordena_hueco
+C 0x93DC las que hay que correr
+C 0x93E7 las alturas, un sitio
+C 0x93F5 y los numeros
+L 0x93FB ordena_pon
+C 0x9405 el numero
+C 0x940B ocho
+B 0x940F -- Y a los sprites: los grupos de mas de cuatro, aparte
+C 0x940F los dos sprites de sobra, fuera
+C 0x9417 desde el segundo
+C 0x941A los numeros, por orden
+C 0x941D las alturas, por orden
+L 0x9420 reparte
+C 0x9424 cuantas quedan
+C 0x9427 ninguna: hecho
+L 0x9429 reparte_grupo
+C 0x942E la siguiente
+C 0x942F ya son las que no se ven
+C 0x9434 a menos de 16 lineas de la primera?
+C 0x9436 si: comparten linea
+L 0x9438 reparte_cuantas
+C 0x9439 cinco o mas?
+C 0x943E el numero 0 es la mira
+C 0x9441 siempre en el primer sprite
+L 0x9448 reparte_normal
+L 0x944B reparte_otra
+L 0x944E apretadas
+C 0x944F no hay mas detras
+C 0x9459 el grupo acaba justo
+L 0x945B apretadas_mas
+C 0x945B la de cuatro mas arriba
+C 0x9463 ya no comparten linea
+C 0x9465 una mas en el grupo
+L 0x9469 apretadas_corta
+L 0x946C apretadas_corta_mas
+L 0x9476 apretadas_vuelve
+C 0x947A caben las cinco ultimas?
+L 0x948B apretadas_todas
+L 0x948C apretadas_fin
+L 0x948D elige  Ordena el grupo por el tiempo que llevan sin verse
+L 0x9494 elige_vuelta
+C 0x9496 ningun cambio, de momento
+L 0x949A elige_pareja
+C 0x949A la primera
+C 0x94A1 lo que lleva sin verse
+C 0x94A3 la segunda
+C 0x94AC ya estan bien
+C 0x94AE ha habido un cambio
+C 0x94B0 los dos numeros, cambiados
+L 0x94B7 elige_sigue
+C 0x94BC otra vuelta hasta que no haya cambios
+C 0x94BF las que sobran
+C 0x94C2 cuatro se ven
+L 0x94C4 elige_ve
+L 0x94CA elige_no_ve
+C 0x94CB las demas, fuera
+C 0x94DB y su tiempo, a cero: la proxima vez iran las primeras
+L 0x94E5 sprite_se_ve  Copia la bola al sprite que toca
+L 0x94F8 sprite_envejece
+C 0x94F8 lo que lleva viendose
+C 0x9502 hasta cinco
+L 0x9508 sprite_envejece_fin
+L 0x950B sprite_mira  La mira, al sprite 0: el que queda encima de todos
+C 0x9510 el primero
+L 0x9524 pon_ganchos
+C 0x9525 el codigo de `jp`
+C 0x9527 H.TIMI
+C 0x952A H.CHPU
+C 0x952D una vez por cuadro
+C 0x9533 y en cada letra
+C 0x953A la primera pasada
+L 0x953F quita_ganchos
+C 0x9540 el codigo de `ret`
+C 0x9542 H.TIMI
+C 0x9545 H.CHPU
+B 0x954A ===== EL PROGRAMA EN BASIC =====
+D 0x954A 0x954B antes_del_basic  El cero que tiene que ir delante de la primera linea
+D 0x954B 0x95F4 basic_100  100 CLEAR 300,&HE7FF:ON STOP GOSUB 120:ON ERROR GOTO 720:DEFINT A-Y:DIM X,Y,JY(1),B(6),ZC(1):DEF FNV$(X)=MID$(STR$(X),2):_SYSI:FR=120:NS=20:SW=1000:LP=30:TI$="SUPER BILLIARDS":PLAY "V9":WIDTH 31:KEY OFF:LOCATE 13,23:PRINT "(C)1983 HAL Japan";  --  Lo que solo se hace una vez: aparta memoria para la parte en código máquina, CTRL+STOP lleva a la línea 120 y un error a la 720. Todas las variables son enteras menos Z y ZC (los puntos). El rozamiento, los tiros, los puntos para ganar y la tronera de la suerte, como vienen de fábrica
+F 0x954B w2,16
+D 0x95F4 0x9633 basic_110  110 D=-1:GM=0:NT=0:DZ=0:LOCATE 1,22:PRINT "Hit [space] or [trigger]":GOTO 310  --  La demostración: D vale -1 y no hay tiros. El título, en la mesa
+F 0x95F4 w2,16
+D 0x9633 0x9645 basic_120  120 JY(0)=0:RETURN 130  --  CTRL+STOP: el jugador 1 se queda con el teclado, y al menú
+F 0x9633 w2,16
+D 0x9645 0x96F2 basic_130  130 _SOFF:_POCKET(0):_SCRI:T$=STRING$(6,28):Q$=CHR$(9):W$=Q$+STRING$(3,29):LOCATE 1,22:PRINT SPC(25):LOCATE 4,3:PRINT TI$:PRINT:PRINT T$"PLAY GAME":PRINT:PRINT T$"Friction"Q$W$FR:PRINT T$T$"(0-128)":PRINT T$"No. of shots"W$NS:PRINT T$T$"(9-99)"  --  El menú: la mesa vacía y los valores que hay
+F 0x9645 w2,16
+D 0x96F2 0x977D basic_140  140 PRINT T$"Score to win"W$SW:PRINT T$T$"(10-9999)":PRINT T$"Lucky Pocket"W$LP:PRINT T$T$"(0-100)":PRINT T$"Place cueball"W$;-QS:PRINT T$T$"(0-1)":ERASE ZC:DIM ZC(1):MC=0:MN=1  --  El resto del menú. Pone a cero los puntos, y el cursor en PLAY GAME
+F 0x96F2 w2,16
+D 0x977D 0x97D5 basic_150  150 LOCATE 5,2*MN+3:PRINT ">"CHR$(29);:_JOY(JY(0);X):IF X THEN MC=0:PRINT " ":IF X=1 THEN MN=(MN+4) MOD 6+1 ELSE IF X>1 THEN MN=MN MOD 6+1  --  El cursor. Arriba (1) va a la de antes; cualquier otra dirección, a la siguiente. Son seis y da la vuelta
+F 0x977D w2,16
+D 0x97D5 0x97EF basic_160  160 _TRIG(JY(0);X):IF X THEN 180  --  Pulsado: a lo elegido
+F 0x97D5 w2,16
+D 0x97EF 0x9815 basic_170  170 IF MC>500 THEN 110 ELSE MC=MC+1:Z=RND(1):GOTO 150  --  Tras 500 vueltas sin tocar nada, la demostración. Mientras espera, gasta números al azar
+F 0x97EF w2,16
+D 0x9815 0x9823 basic_180  180 IF MN>1 THEN 240  --  Del 2 al 6 son valores que se cambian
+F 0x9815 w2,16
+D 0x9823 0x984C basic_190  190 LOCATE 16,5:PRINT GM+1:_JOY(JY(0);X):IF X THEN GM=1-GM  --  PLAY GAME: cualquier dirección cambia entre uno y dos jugadores
+F 0x9823 w2,16
+D 0x984C 0x9867 basic_200  200 _TRIG(JY(0);X):IF NOT X THEN 190  --  Hasta que se pulsa
+F 0x984C w2,16
+D 0x9867 0x989D basic_210  210 IF GM=0 THEN 230 ELSE FOR I=0 TO 999:NEXT:LOCATE 5,5:PRINT "Player2,Hit trigger"  --  Con dos, el segundo tiene que decir con qué juega
+F 0x9867 w2,16
+D 0x989D 0x98C6 basic_220  220 FOR I=0 TO 3:_TRIG(I;X):IF X THEN JY(1)=I ELSE NEXT:GOTO 220  --  El que pulse: 0 el teclado, 1 y 2 los mandos, 3 el trackball del puerto 2
+F 0x989D w2,16
+D 0x98C6 0x98EF basic_230  230 NT=NS:LV=1:D=0:PL=0:LOCATE 0,20:PRINT SPC(90):GOTO 310  --  Empieza la partida: nivel 1
+F 0x98C6 w2,16
+D 0x98EF 0x993A basic_240  240 IF INKEY$<>"" THEN 240 ELSE LOCATE 1,22:LINE INPUT "Set value_";V$:V=VAL(V$):ON MN-1 GOSUB 260,270,280,290,300  --  Un valor nuevo, escrito con el teclado
+F 0x98EF w2,16
+D 0x993A 0x9943 basic_250  250 GOTO 130  --  Y otra vez el menú
+F 0x993A w2,16
+D 0x9943 0x995D basic_260  260 IF V<0 OR V>128 THEN BEEP:RETURN ELSE FR=V:RETURN  --  El rozamiento, de 0 a 128. Si no vale, un pitido
+F 0x9943 w2,16
+D 0x995D 0x9977 basic_270  270 IF V<9 OR V>99 THEN BEEP:RETURN ELSE NS=V:RETURN  --  Los tiros, de 9 a 99
+F 0x995D w2,16
+D 0x9977 0x9993 basic_280  280 IF V<10 OR V>9999 THEN BEEP:RETURN ELSE SW=V:RETURN  --  Los puntos para ganar, de 10 a 9.999. Solo cuentan con dos jugadores
+F 0x9977 w2,16
+D 0x9993 0x99AD basic_290  290 IF V<0 OR V>100 THEN BEEP:RETURN ELSE LP=V:RETURN  --  Cada cuánto sale la tronera de la suerte, de 0 a 100
+F 0x9993 w2,16
+D 0x99AD 0x99C7 basic_300  300 IF V<0 OR V>1 THEN BEEP:RETURN ELSE QS=-V:RETURN  --  Si la blanca la pone el jugador (1) o el azar (0)
+F 0x99AD w2,16
+D 0x99C7 0x9A27 basic_310  310 CT=NT:PQ=-1:_FIELDI:IF D THEN LOCATE 7,5:PRINT TI$:LOCATE 8,13:PRINT "by S.Matsuoka":LOCATE 11,14:PRINT "M.Kanai":LOCATE 11,15:PRINT "S.Iwata"  --  Una mesa nueva, con las seis bolas. En la demostración, el título y los nombres
+F 0x99C7 w2,16
+D 0x9A27 0x9A53 basic_320  320 IF NOT D THEN GOSUB 640:_POCKET(0):GOSUB 690:IF GM=0 AND CT<1 THEN 630  --  Cada tiro empieza aquí: los puntos, y sin tronera de la suerte. Con un jugador y sin tiros, se acaba
+F 0x9A27 w2,16
+D 0x9A53 0x9AC1 basic_330  330 X=-1:IF PQ THEN IF QS=0 OR D THEN _PLACEQ(RND(1)*48+179,RND(1)*110+61;X) ELSE M$="Place cueball":GOSUB 680:_PLACEQ(0,JY(PL);X):IF NOT X THEN GOSUB 710  --  Si hay que poner la blanca: al azar en su zona, o donde diga el jugador
+F 0x9A53 w2,16
+D 0x9AC1 0x9ACD basic_340  340 IF NOT X THEN 330  --  Encima de otra no vale: otra vez
+F 0x9AC1 w2,16
+D 0x9ACD 0x9AFD basic_350  350 IF RND(1)*100>LP THEN SP=7 ELSE SP=1+RND(1)*6:_POCKET(SP)  --  La tronera de la suerte: LP veces de cada cien, una de las seis. Con 7 no hay ninguna
+F 0x9ACD w2,16
+D 0x9AFD 0x9B1A basic_360  360 IF NOT D THEN M$="Set target":GOSUB 680  --  A apuntar
+F 0x9AFD w2,16
+D 0x9B1A 0x9B51 basic_370  370 _TARGET(JY(PL),D;X,Y):Z=SQR(X*X+Y*Y):IF Z=0 THEN GOSUB 710:GOTO 370  --  La mira. Z es lo lejos que está de la blanca; justo encima no vale
+F 0x9B1A w2,16
+D 0x9B51 0x9B70 basic_380  380 IF NOT D THEN M$="Set strength":GOSUB 680  --  La fuerza
+F 0x9B51 w2,16
+D 0x9B70 0x9B98 basic_390  390 _STRSET(JY(PL),D;S):X=X/Z*S:Y=Y/Z*S  --  El mismo rumbo, con esa fuerza
+F 0x9B70 w2,16
+D 0x9B98 0x9BB1 basic_400  400 IF NOT D THEN M$="Shoot!":GOSUB 680
+F 0x9B98 w2,16
+D 0x9BB1 0x9BD1 basic_410  410 _SHOT(X,Y,FR,D;B(0),JY(PL))  --  El tiro. B(0) a B(6) dicen dónde ha acabado cada bola
+F 0x9BB1 w2,16
+D 0x9BD1 0x9BE8 basic_420  420 IF D AND(JY(0)<4) THEN:GOTO 130  --  En la demostración, si alguien ha pulsado, al menú; y ese será el mando del jugador 1
+F 0x9BD1 w2,16
+D 0x9BE8 0x9C10 basic_430  430 PQ=0:OK=-1:CT=CT-1:GOSUB 690:IF B(0)>6 THEN 460  --  Un tiro menos. Si la blanca sigue en la mesa (255), a contar
+F 0x9BE8 w2,16
+D 0x9C10 0x9C45 basic_440  440 OK=0:PQ=-1:CT=CT-1:_SCRTCH:IF NOT D THEN M$="Scratch":GOSUB 680  --  Se ha colado la blanca: otro tiro menos, las que han caído vuelven y no hay puntos
+F 0x9C10 w2,16
+D 0x9C45 0x9C53 basic_450  450 BO=0:GOTO 520
+F 0x9C45 w2,16
+D 0x9C53 0x9C8C basic_460  460 SM=0:SS=0:BO=0:FOR I=1 TO 6:IF B(I) AND(B(I)<7) THEN SM=SM+1:SS=SS+I  --  SM, cuántas han caído; SS, la suma de sus números
+F 0x9C53 w2,16
+D 0x9C8C 0x9C9F basic_470  470 IF B(I)=SP THEN BO=200  --  Una en la tronera de la suerte: 200
+F 0x9C8C w2,16
+D 0x9C9F 0x9CB5 basic_480  480 NEXT:IF SM=0 THEN OK=0:GOTO 510  --  Ninguna: se pierde el turno
+F 0x9C9F w2,16
+D 0x9CB5 0x9D15 basic_490  490 IF D THEN 540 ELSE LOCATE 1,20:PRINT "score":S=SM*SS*10:LOCATE 1,21:PRINT FNV$(SS*10)"x"FNV$(SM)"x"FNV$(LV);:IF BO THEN PRINT "+"FNV$(BO*LV)  --  Los puntos: 10 por la suma por cuántas, y por el nivel
+F 0x9CB5 w2,16
+D 0x9D15 0x9D50 basic_500  500 FOR I=10 TO S+BO STEP 10:PLAY "M999S0O7C16M1":NEXT:ZC(PL)=ZC(PL)+S*LV+BO  --  Una nota por cada diez puntos. El premio se suma sin multiplicarlo por el nivel, aunque la línea 490 lo enseña multiplicado
+F 0x9D15 w2,16
+D 0x9D50 0x9D5E basic_510  510 IF SM=0 THEN 530
+F 0x9D50 w2,16
+D 0x9D5E 0x9D73 basic_520  520 FOR I=0 TO 2000+BO*10:NEXT  --  Una espera, más larga con premio
+F 0x9D5E w2,16
+D 0x9D73 0x9D81 basic_530  530 IF GM=1 THEN 610  --  Con dos jugadores, a ver a quién le toca
+F 0x9D73 w2,16
+D 0x9D81 0x9DA5 basic_540  540 IF D THEN DZ=DZ+1:IF DZ>100 THEN JY(0)=JY:GOTO 130  --  La demostración se cansa a los 100 tiros
+F 0x9D81 w2,16
+D 0x9DA5 0x9DC7 basic_550  550 _CLRBL(;X):IF X THEN 320 ELSE IF GM=0 THEN GOSUB 570  --  ¿Quedan bolas? Otro tiro. Si no, con un jugador, el premio
+F 0x9DA5 w2,16
+D 0x9DC7 0x9DDB basic_560  560 FOR I=0 TO 3000:NEXT:GOTO 310  --  Y una mesa nueva
+F 0x9DC7 w2,16
+D 0x9DDB 0x9DF4 basic_570  570 FOR I=0 TO 999:NEXT:IF CT=0 THEN 590  --  Sin tiros de sobra no hay premio
+F 0x9DDB w2,16
+D 0x9DF4 0x9E63 basic_580  580 IF NOT D THEN M$="Bonus "+FNV$(50*CT):GOSUB 680:FOR I=CT-1 TO 0 STEP -1:PLAY "M999S0O8C64M1":LOCATE 23,19:PRINT I:ZC(PL)=ZC(PL)+50:GOSUB 640:FOR J=0 TO 99:NEXT J,I  --  50 puntos por cada tiro que sobra
+F 0x9DF4 w2,16
+D 0x9E63 0x9E96 basic_590  590 LV=LV+1-GM:IF NT>10 THEN NT=NT-1 ELSE IF NS<15 THEN NT=NS ELSE NT=15  --  El nivel siguiente, con un tiro menos hasta llegar a diez; y después, 15 (o los elegidos, si son menos)
+F 0x9E63 w2,16
+D 0x9E96 0x9E9C basic_600  600 RETURN
+F 0x9E96 w2,16
+D 0x9E9C 0x9EAD basic_610  610 IF NOT OK THEN PL=1-PL  --  Si no ha metido ninguna, le toca al otro
+F 0x9E9C w2,16
+D 0x9EAD 0x9EC0 basic_620  620 IF ZC(PL)<SW THEN 550  --  Nadie ha llegado a los puntos: sigue
+F 0x9EAD w2,16
+D 0x9EC0 0x9EEF basic_630  630 GOSUB 640:M$="*GAME OVER*":GOSUB 680:FOR I=0 TO 5000:NEXT:GOTO 130  --  Se acabó
+F 0x9EC0 w2,16
+D 0x9EEF 0x9EFE basic_640  640 IF CT<0 THEN CT=0
+F 0x9EEF w2,16
+D 0x9EFE 0x9F5F basic_650  650 LOCATE 15,20:IF GM=0 THEN PRINT " SCORE ="ZC(0):LOCATE 15,21:PRINT " LEVEL"LV ELSE PRINT " PLAYER1="ZC(0):LOCATE 15,21:PRINT " PLAYER2="ZC(1)  --  Los puntos y el nivel, o los puntos de los dos
+F 0x9EFE w2,16
+D 0x9F5F 0x9F78 basic_660  660 IF GM=1 THEN LOCATE 15,20+PL:PRINT "*"  --  Un asterisco, al que le toca
+F 0x9F5F w2,16
+D 0x9F78 0x9F7E basic_670  670 RETURN
+F 0x9F78 w2,16
+D 0x9F7E 0x9FA4 basic_680  680 LOCATE 1,21:PRINT M$SPC(14-LEN(M$)):LOCATE 1,20:PRINT SPC(5):RETURN  --  Escribe M$ abajo a la izquierda
+F 0x9F7E w2,16
+D 0x9FA4 0x9FD5 basic_690  690 IF NOT D THEN LOCATE 14,19:IF GM=1 THEN PRINT "TO WIN:"SW ELSE PRINT " SHOT ="CT  --  Los tiros que quedan, o los puntos para ganar
+F 0x9FA4 w2,16
+D 0x9FD5 0x9FDB basic_700  700 RETURN
+F 0x9FD5 w2,16
+D 0x9FDB 0x9FF2 basic_710  710 SOUND 7,190:PLAY "V9O2C16":RETURN  --  Eso no vale: un pitido grave
+F 0x9FDB w2,16
+D 0x9FF2 0x9FFB basic_720  720 _RES  --  Cualquier error: reiniciar el ordenador
+F 0x9FF2 w2,16
+D 0x9FFB 0x9FFD fin_del_basic  Una linea que empieza en 0000: se acabo el programa
+D 0x9FFD 0xA000 relleno  Tres ceros
+C 0x8019 la letra que ha escrito el programa
+C 0x801B este no es
+C 0x8022 la siguiente
+C 0x8027 aun no
+C 0x8038 el byte alto
+C 0x8047 las interrupciones, por si acaso
+C 0x8063 y el byte alto
+C 0x806D no: a ver que hay
+C 0x8070 al siguiente
+C 0x807D y el byte alto
+C 0x8087 no: a ver que hay
+C 0x808A a la siguiente
+C 0x80FE el numero
+C 0x8107 0xE822
+C 0x810D 0xE821
+C 0x8117 el byte alto
+C 0x811E 0xE849: a lo ancho, un byte con signo
+C 0x8124 0xE851: a lo alto
+C 0x812A 0xE866
+C 0x8130 0xE821
+C 0x813E una
+C 0x8142 el byte alto
+C 0x8145 hasta la 6
+C 0x814F el byte alto
+C 0x8152 el mando que juega
+C 0x8155 0xE822
+C 0x8158 juega solo?
+C 0x815B 0xE821
+C 0x8165 su variable
+C 0x816F la suya
+C 0x8179 cuatro bytes
+C 0x817C de 0xE800 a 0xE868
+C 0x8188 el mando
+C 0x818B 0xE822
+C 0x8191 la variable
+C 0x8196 el byte alto
+C 0x8199 el mando
+C 0x819C 0xE822
+C 0x81A2 la variable
+C 0x81A9 las caidas en este tiro
+C 0x81AC la variable
+C 0x81B1 los dos bytes
+C 0x81BC a la x del plano 9
+C 0x81C6 entre cuatro
+C 0x81CA uno al menos
+C 0x81CB lo que anda por paso
+C 0x81D3 todavia no
+C 0x81E9 no: otro paso
+C 0x81F3 cero
+C 0x8205 si: fuera
+C 0x820B ninguna: se acabo el tiro
+C 0x8211 no: otro cuadro
+C 0x8218 el mando que toca
+C 0x8222 del 3 al 0
+C 0x8228 dos cuadros
+C 0x822C a la y del plano 9
+C 0x8239 las bolas van de 0 a 6
+C 0x824C el plano es uno mas
+C 0x8250 hasta la blanca
+C 0x8257 si
+C 0x8259 desde la blanca
+C 0x8262 y a restar
+C 0x8264 la blanca
+C 0x8278 cual
+C 0x827C y en puntos
+C 0x827F el plano 0
+C 0x8290 y a lo alto
+C 0x829A clavada
+C 0x82A9 y a lo ancho
+C 0x82B2 nunca salta
+C 0x82B8 los limites de la mira
+C 0x82C1 otro punto
+C 0x82C5 asi la distancia no sale cero
+C 0x82D1 el plano 0
+C 0x82D3 dibujada
+C 0x82E0 no: ya viene dada
+C 0x82E5 0xE822
+C 0x82F1 la x de la blanca
+C 0x82F7 y su y
+C 0x82FA desde donde este la blanca
+C 0x8300 hasta que se pulsa
+C 0x830A su posicion
+C 0x8318 el plano 0
+C 0x831D el 1
+C 0x8325 la bola 0
+C 0x832B 0xE859
+C 0x8331 lo que se queria
+C 0x8334 a su medida
+C 0x8337 la bola 0
+C 0x8340 de 1 a 6
+C 0x8343 cabe
+C 0x8349 como han quedado
+C 0x834D la suya
+C 0x8350 a por otra
+C 0x8352 dos cuadros
+C 0x8355 T32ATR
+C 0x8361 doce bytes: tres sprites
+C 0x836A B = 4, C = 15
+C 0x8372 la fuerza
+C 0x8375 entre cuatro
+C 0x838A si
+C 0x838E no
+C 0x8398 a restar en vez de sumar, o al reves
+C 0x83BB el dibujo
+C 0x83BC el plano 0
+C 0x83C1 el plano 0
+C 0x83D3 la bola
+C 0x83DF su pareja
+C 0x83E0 a lo ancho
+C 0x83E2 a lo alto
+C 0x83E3 a sumar
+C 0x83E8 la x
+C 0x83ED 00 o FF
+C 0x83EF sumada
+C 0x83F3 la y
+C 0x83F7 con signo
+C 0x83FA sumada
+C 0x8403 otra vez
+C 0x840A la x
+C 0x8410 no
+C 0x841C la x
+C 0x8420 menos el borde
+C 0x8422 no
+C 0x842E la y
+C 0x8432 menos el borde
+C 0x8434 no
+C 0x8440 la y
+C 0x8444 menos el borde
+C 0x8446 no
+C 0x8479 a lo ancho
+C 0x8486 a lo alto
+C 0x8488 registro 15
+C 0x848A la patilla 8 a cero
+C 0x8497 las cuatro lineas de direccion
+C 0x849D no
+C 0x84A6 ninguna, de momento
+C 0x84B8 0xE86C
+C 0x84BE 0xE86E
+C 0x84C4 su numero
+C 0x84C6 como esta
+C 0x84D2 si
+C 0x84D5 donde esta la otra
+C 0x84DB no
+C 0x84EC a la primera pareja
+C 0x84FE su numero
+C 0x8502 la x
+C 0x8508 menos 12
+C 0x8509 si cabe
+C 0x8513 falta alguna
+C 0x8516 la x que se quiere
+C 0x851E 29 menos la x
+C 0x8524 otra vez a la derecha
+C 0x8527 la y
+C 0x852D menos 12
+C 0x8534 el numero, por cuatro
+C 0x853D T32ATR
+C 0x8545 la suya
+C 0x8546 un sprite
+C 0x8568 uno
+C 0x856B y otro
+C 0x8575 0xED29
+C 0x8577 aun no
+C 0x8584 registro 1
+C 0x8595 registro 1
+C 0x858C y no entra nadie
+C 0x859C ya puede entrar
+C 0x85A4 0xE828
+C 0x85BE el que juega
+C 0x85C1 su palanca
+C 0x85C4 el tiempo de repeticion
+C 0x85DA el rumbo
+C 0x85DC el que juega
+C 0x85DF su palanca
+C 0x85E6 pulsado
+C 0x85F4 los demas, normales
+C 0x85FF 4: el segundo boton del mando 2
+C 0x860F el que juega
+C 0x8615 estaba ya pulsado?
+C 0x8619 si
+C 0x8627 si: tal cual
+C 0x862D el acarreo
+C 0x8638 el boton del puerto 2
+C 0x863E por cuatro
+C 0x8642 0xEC00
+C 0x8645 donde esta
+C 0x864A el tercer byte
+C 0x864C donde esta
+C 0x864F la y
+C 0x8658 la x
+C 0x865F donde esta
+C 0x8665 del 7 al 0
+C 0x8667 fuera
+C 0x866F los ocho, fuera
+C 0x867B que no le interrumpan
+C 0x867E un cero
+C 0x8694 RG1SAV
+C 0x869E el dibujo 0
+C 0x86A6 192 bytes
+C 0x86AC los ocho, fuera
+C 0x86B5 ocho
+C 0x86B7 cuatro casillas por dibujo
+C 0x86C8 a los colores
+C 0x86ED otro grupo
+C 0x86F6 los colores
+C 0x8708 0xE825
+C 0x8711 el numero
+C 0x8718 el byte bajo
+C 0x871C y el alto
+C 0x8737 otra vez el mismo
+C 0x8739 el siguiente
+C 0x873B la mesa
+C 0x873E las bolas, fuera
+C 0x874E 0xE829
+C 0x875A 0 o FF
+C 0x875C aun ceros
+C 0x8767 donde esta
+C 0x876A en puntos
+C 0x876E a su sprite
+C 0x8775 y las demas
+C 0x877A que no le interrumpan
+C 0x8785 si
+C 0x8787 cuantas
+C 0x878E todas las que diga
+C 0x8791 el tramo siguiente
+C 0x87B1 que suena
+C 0x87B6 apuntado
+C 0x87BE sus registros
+C 0x87C3 que suena
+C 0x87CB apuntado
+C 0x87CE un cuadro
+C 0x87D3 sus registros
+C 0x87D8 que suena
+C 0x87DD si: nada
+C 0x87E0 apuntado
+C 0x87E8 sus registros
+C 0x87ED que suena
+C 0x87F0 el bit 4
+C 0x87F2 apuntado
+C 0x87FA sus registros
+C 0x87FF que suena
+C 0x8804 si: nada
+C 0x8807 apuntado
+C 0x880A un cuadro
+C 0x880F sus registros
+C 0x8815 que registro
+C 0x8818 lo que se le pone
+C 0x881E el siguiente
+C 0x8B74 uno menos
+C 0x8B7D 129 menos el
+C 0x8B82 0xE861: que bola
+C 0x8B88 a lo ancho
+C 0x8BA6 0xE820
+C 0x8BBC no: sigue
+C 0x8BC4 parada
+C 0x8BD2 guardado
+C 0x8BDB el angulo
+C 0x8BE6 seis veces entre dos
+C 0x8BEF la nueva
+C 0x8BF6 otra bola
+C 0x8C0F 0xE862: la otra
+C 0x8C40 menos once
+C 0x8C49 menos once
+C 0x8C57 la posicion de la primera
+C 0x8C60 hecho
+C 0x8C69 0xE864: el de los centros
+C 0x8C7B 0xE865: el de la velocidad
+C 0x8C87 la de la segunda
+C 0x8C8A y la de la primera
+C 0x8C8D con signo, las cuatro
+C 0x8C9C la diferencia
+C 0x8CA0 sin signo
+C 0x8CA9 el de los centros
+C 0x8CC8 con signo
+C 0x8CDA la que tenia la primera
+C 0x8CE1 las dos parejas
+C 0x8CE6 las cuatro
+C 0x8CF8 la siguiente
+C 0x8D01 guardado
+C 0x8D0E menos 226
+C 0x8D17 en la tronera de abajo
+C 0x8D1B en la de arriba
+C 0x8D1D a donde va
+C 0x8D2D menos 232
+C 0x8D32 desde el principio de la tabla
+C 0x8D36 a lo alto
+C 0x8D3F menos 29
+C 0x8D46 67
+C 0x8D48 en la tronera de abajo
+C 0x8D4A 164
+C 0x8D4C en la de arriba
+C 0x8D4E a donde va
+C 0x8D5A cambiada
+C 0x8D63 a lo alto
+C 0x8D6C menos 23
+C 0x8D76 la posicion
+C 0x8D80 y la x
+C 0x8D8B en ella
+C 0x8D94 en ella
+C 0x8DA5 menos 136
+C 0x8DA9 a donde va
+C 0x8DB7 dentro
+C 0x8DBB si choca, rebota
+C 0x8DCF en ella
+C 0x8DD8 en ella
+C 0x8DE2 antes
+C 0x8DEB en ella
+C 0x8DED a donde va
+C 0x8DF6 cambiada
+C 0x8E06 dentro
+C 0x8E0A si choca, rebota
+C 0x8E11 la x
+C 0x8E1E esta
+C 0x8E23 a mirarla
+C 0x8E3A la suya
+C 0x8E41 las dos velocidades
+C 0x8E57 su ruido
+C 0x8E67 a sus bandas
+C 0x8E6F 0xE862
+C 0x8E75 la tabla
+C 0x8E7B el que toca
+C 0x8E8E hecho
+C 0x8E9F menos seis
+C 0x8EA7 menos seis
+C 0x8EAE sumados
+C 0x8EB1 no cabe: lejos
+C 0x8EC6 restada
+C 0x8ED4 entre dos
+C 0x8EDE entre dos
+C 0x8EF2 cuatro bytes por pico
+C 0x8EF7 a por el
+C 0x8F68 la suya
+C 0x8F6C guardada
+C 0x8F77 guardada
+C 0x8F7F dos bytes por bola
+C 0x8F81 las x
+C 0x8F88 guardada
+C 0x8F8C y las y
+C 0x8F93 guardada
+C 0x8F9B dos bytes por bola
+C 0x8F9D la x
+C 0x8FA1 su sitio
+C 0x8FA8 la y
+C 0x8FAC su sitio
+C 0x8FB7 dos bytes por bola
+C 0x8FB9 la x
+C 0x8FBD su sitio
+C 0x8FC4 la y
+C 0x8FC8 su sitio
+C 0x9000 el byte bajo; el signo, aparte
+C 0x9008 lo mismo
+C 0x900F a lo ancho
+C 0x9014 guardada
+C 0x9017 y a lo alto
+C 0x901C guardada
+C 0x9023 a lo ancho
+C 0x9027 el byte bajo
+C 0x902B y a lo alto
+C 0x902F el byte bajo
+C 0x9037 a lo ancho
+C 0x903B el byte bajo
+C 0x903F y a lo alto
+C 0x9043 el byte bajo
+C 0x904B dos
+C 0x904F dos
+C 0x905B el byte alto
+C 0x9060 la x
+C 0x9068 la y
+C 0x906B por dos
+C 0x906C y por dos
+C 0x9074 dos numeros
+C 0x9084 los puntos, al bajo
+C 0x908B y el noveno bit, al alto
+C 0x9099 cero menos ella
+C 0x90A8 cero menos ella
+C 0x90BC FFFF
+C 0x90C7 el cuadrado
+C 0x90D9 FFFF
+C 0x90E3 el cuadrado
+C 0x90FE dos bytes por numero
+C 0x9115 otra vez
+C 0x911B otra vez
+C 0x911E de 0 a 255
+C 0x9129 el de la x
+C 0x912F y el de la y
+C 0x9150 y la y
+C 0x915F hecho
+C 0x916A cabe?
+C 0x9173 los ocho
+C 0x9179 el que toca
+C 0x917F la de siempre
+C 0x9199 y cambiado
+C 0x91A4 sin signo
+C 0x91A7 al cuadrado
+C 0x91AA sumados
+C 0x91B3 guardado
+C 0x91BA sin perder el signo
+C 0x91BD y el bajo
+C 0x91C2 lo mismo con la y
+C 0x91C7 otra vez
+C 0x91D6 siete bits a la izquierda
+C 0x91DF las x
+C 0x91E6 sumadas
+C 0x91EA las y
+C 0x91F1 sumadas
+C 0x91F6 las x
+C 0x91FE restadas
+C 0x9203 las y
+C 0x920B restadas
+C 0x9218 una mas otra
+C 0x922F todo a la derecha
+C 0x9231 los ocho
+C 0x9234 guardado
+C 0x9247 al cuadrado
+C 0x924F la suma
+C 0x9256 menos 144
+C 0x9260 es ese
+C 0x9264 desde el final
+C 0x926C el que toca
+C 0x9279 cero menos el
+C 0x927B guardado
+C 0x936D que no le interrumpan
+C 0x9370 T32ATR
+C 0x937D ya puede
+C 0x938B no
+C 0x939B aun suena
+C 0x939E 0xE826
+C 0x93B2 ocho
+C 0x93BB las ocho
+C 0x93D6 la siguiente
+C 0x93EC a los numeros
+C 0x940D falta alguna
+C 0x9411 el sprite 0, de la mira
+C 0x9414 y el octavo
+C 0x9431 fuera de la mesa
+C 0x943B si: no caben
+C 0x9443 a su sitio
+C 0x9448 al siguiente libre
+C 0x944C otro grupo
+C 0x9450 no
+C 0x9461 a menos de 16?
+C 0x9467 y la siguiente
+C 0x9472 a menos de 16?
+C 0x9474 si: sigue
+C 0x9480 comparten linea?
+C 0x9482 no
+C 0x9489 a elegir
+C 0x9498 0xED00
+C 0x949B de numero a su sitio en 0xED20
+C 0x94B7 otra pareja
+C 0x94BF y una mas, que siempre se queda
+C 0x94C4 al sprite que toca
+C 0x94C7 cuatro
+C 0x94CD y = 192
+C 0x94DC 0xED20 y lo que siga
+C 0x94DF todas las que sobran
+C 0x94E2 otro grupo
+C 0x94E6 su numero
+C 0x94E9 y
+C 0x94ED x
+C 0x94F1 dibujo
+C 0x94F5 color
+C 0x94F9 su sitio en 0xED20
+C 0x9504 no pasa de ahi
+C 0x9507 uno mas
+C 0x950C su numero
+C 0x9513 y
+C 0x9517 x
+C 0x951B dibujo
+C 0x951F color
+C 0x9522 y envejece como las demas
+C 0x9530 0xFDA0
+C 0x9536 0xFDA5

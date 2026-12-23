@@ -1,0 +1,32 @@
+# Puntos de entrada que el trazado NO puede deducir solo.
+0x8010   # STATEMENT de la cabecera: el BASIC la llama con cada CALL. No hay INIT; TEXT = 0x954A, un programa en BASIC
+
+# la rutina de cada orden CALL: su direccion esta en la tabla 0x80E2 y se llega con el ret de 0x8048 (el ex (sp),hl de 0x803A
+# la deja en la pila). RES es 0x0000: reiniciar el ordenador
+0x867B   # SYSI
+0x873B   # FIELDI
+0x811B   # SHOT
+0x8152   # TARGET
+0x8176   # PLACEQ
+0x84B5   # SCRTCH
+0x80FE   # POCKET
+0x81A9   # CLRBL
+0x877A   # SCRI
+0x8104   # STRSET
+0x8188   # JOY
+0x8199   # TRIG
+0x866F   # SOFF
+0x8049   # por donde vuelven todas (0x803F lo mete en la pila)
+
+# rst 8 (SYNCHR de la BIOS): el byte de detras es la letra que tiene que venir
+!skip 0x0008 1
+
+0x936D   # H.TIMI: 0x9525-0x9530 escriben jp 936D en 0xFD9F
+0x859E   # H.CHPU: 0x952A-0x9536 escriben jp 859E en 0xFDA4
+
+# nadie las llama: ni call, ni jp, ni jr, ni su direccion en ningun dato. Completan familias de entradas que si se usan
+0x8F5B
+0x8FDF
+0x8FF3
+0x9048
+0x923B
